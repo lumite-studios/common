@@ -8,7 +8,7 @@
         "backtick_to_shell_exec": true,
         "class_attributes_separation": {
             "elements": {
-                "const": "none"
+                "const": "only_if_meta"
             }
         },
         "date_time_immutable": true,
