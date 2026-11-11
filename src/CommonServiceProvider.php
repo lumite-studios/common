@@ -3,13 +3,15 @@
 namespace LumiteStudios\Common;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class CommonServiceProvider extends ServiceProvider
 {
@@ -18,7 +20,8 @@ class CommonServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->bootDefaults()
-            ->bootMacrosStr();
+            ->bootMacrosStr()
+            ->bootMacrosCollection();
     }
 
     protected function bootDefaults(): static
@@ -48,6 +51,26 @@ class CommonServiceProvider extends ServiceProvider
 
         Str::macro('obscureEmail', function (?string $email, string $char = '*') {
             return Str::replaceMatches('/(?!^).(?=[^@]+@)/', fn ($matches) => $char, $email);
+        });
+
+        return $this;
+    }
+
+    protected function bootMacrosCollection(): static
+    {
+        Collection::macro('paginate', function (int $perPage, ?int $total = null, ?int $page = null, string $pageName = 'page') {
+            $page = $page ?: LengthAwarePaginator::resolveCurrentPage($pageName);
+
+            return new LengthAwarePaginator(
+                $this->forPage($page, $perPage),
+                $total ?: $this->count(),
+                $perPage,
+                $page,
+                [
+                    'path' => LengthAwarePaginator::resolveCurrentPath(),
+                    'pageName' => $pageName,
+                ]
+            );
         });
 
         return $this;
