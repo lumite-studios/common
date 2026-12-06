@@ -29,14 +29,15 @@ class Action extends BaseAction
         return method_exists($this, $method);
     }
 
-    public function validate(array $attributes = [], ?array $only = null): array
+    public function handleAuthorize(): void
     {
         if ($this->hasMethod('authorize') && ! $this->authorize()) {
             throw new AuthorizationException($this->authorizeMessage);
         }
+    }
 
-        $validated = $attributes;
-
+    public function handleRules(array $attributes, ?array $only = null): array
+    {
         if ($this->hasMethod('rules')) {
             $validator = Validator::make(
                 $attributes,
@@ -48,12 +49,26 @@ class Action extends BaseAction
                 throw new ValidationException($validator);
             }
 
-            $validated = $validator->validated();
+            return $validator->validated();
         }
 
+        return $attributes;
+    }
+
+    public function handleErrors(array $attributes): void
+    {
         if ($this->hasMethod('errors')) {
-            $this->errors($validated);
+            $this->errors($attributes);
         }
+    }
+
+    public function validate(array $attributes = [], ?array $only = null): array
+    {
+        $this->handleAuthorize();
+
+        $validated = $this->handleRules($attributes, $only);
+
+        $this->handleErrors($validated);
 
         return $validated;
     }
